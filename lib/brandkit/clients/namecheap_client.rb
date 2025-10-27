@@ -2,47 +2,84 @@
 
 require 'httparty'
 
+# Client module for interacting with external APIs.
+#
+# This module contains API client classes for services like Namecheap.
+# Each client handles authentication, request formatting, and response parsing.
 module Clients
   # A client for interacting with the Namecheap XML API.
-  # Currently supports checking domain availability.
+  #
+  # This class provides methods to check domain availability using
+  # Namecheap's API. It handles authentication, request building,
+  # and response parsing.
+  #
+  # @example
+  #   client = NamecheapClient.new
+  #   results = client.check_domains(['example.com', 'test.net'])
+  #
   class NamecheapClient
     include HTTParty
     base_uri 'https://api.namecheap.com/xml.response'
-    
+
+    # Read-only access to API credentials and user info.
+    #
+    # @return [String] API user from environment
+    # @return [String] API key from environment
+    # @return [String] Username from environment
+    # @return [String] Client IP from environment
     attr_reader :api_user, :api_key, :username, :client_ip
-    
+
+    # Initialize a new Namecheap client with credentials from environment.
+    #
+    # Reads the following environment variables:
+    # - NAMECHEAP_API_USER: API user identifier
+    # - NAMECHEAP_API_KEY: API authentication key
+    # - NAMECHEAP_USERNAME: Namecheap account username
+    # - CLIENT_IP: IP address for API validation
+    #
+    # @raise [KeyError] if any required environment variable is missing
     def initialize
       @api_user = ENV.fetch('NAMECHEAP_API_USER')
       @api_key = ENV.fetch('NAMECHEAP_API_KEY')
       @username = ENV.fetch('NAMECHEAP_USERNAME')
       @client_ip = ENV.fetch('CLIENT_IP')
     end
-    
-    # Public: Check if a domain is available for registration.
+
+    # Check availability for multiple domains.
     #
-    # domain - A String domain name to check (e.g., "example.com").
+    # Sends a bulk domain availability check to Namecheap API
+    # and returns the results for all requested domains.
     #
-    # Returns true if the domain is available, false otherwise.
+    # @param domains [Array<String>] Array of domain names to check
+    # @return [Array] Array of domain check results with structure:
+    #   - Domain [String]: The domain name
+    #   - Available [Boolean/String]: Availability status
+    # @raise [StandardError] if API call fails
+    #
+    # @example
+    #   results = client.check_domains(['example.com', 'test.net'])
     def check_domains(domains)
       response = make_request(
         command: 'namecheap.domains.check',
-        params: { DomainList: domains.join(",") }
+        params: { DomainList: domains.join(',') }
       )
-      
+
       response.dig('ApiResponse', 'CommandResponse', 'DomainCheckResult')
     rescue StandardError => e
-      warn "Error checking domain '#{domain}': #{e.message}"
+      warn "Error checking domains: #{e.message}"
       false
     end
-    
+
     private
-    
-    # Private: Build the query parameters for the API call.
+
+    # Build query parameters for the Namecheap API request.
     #
-    # command - Namecheap API command string.
-    # params  - Additional parameters for the specific command.
+    # Merges authentication parameters with command-specific parameters
+    # to create the complete query hash for the API call.
     #
-    # Returns a Hash with all query parameters merged.
+    # @param command [String] The Namecheap API command to execute
+    # @param params [Hash] Additional command-specific parameters
+    # @return [Hash] Complete query parameters including auth info
     def build_query(command:, params: {})
       {
         ApiUser: api_user,
@@ -52,22 +89,25 @@ module Clients
         Command: command
       }.merge(params)
     end
-    
-    # Private: Perform the HTTP GET request to the Namecheap API.
+
+    # Perform HTTP GET request to Namecheap API.
     #
-    # command - The API command to call (e.g., "namecheap.domains.check").
-    # params  - Additional parameters for the command.
+    # Builds the request query, sends the GET request, and validates
+    # both HTTP status and response structure.
     #
-    # Returns a parsed Hash of the XML response.
+    # @param command [String] The API command to call
+    # @param params [Hash] Command-specific parameters
+    # @return [Hash] Parsed XML response as a Hash
+    # @raise [StandardError] if HTTP request fails or response is invalid
     def make_request(command:, params: {})
       query = build_query(command: command, params: params)
       response = self.class.get('/', query: query)
-      
+
       raise "API call failed with HTTP #{response.code}" unless response.success?
-      
+
       parsed = response.parsed_response
       raise 'Invalid API response structure' unless parsed.is_a?(Hash)
-      
+
       parsed
     end
   end

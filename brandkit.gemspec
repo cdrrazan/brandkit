@@ -4,7 +4,7 @@ Gem::Specification.new do |spec|
   spec.name          = 'brandkit'
   spec.version       = '0.1.0'
   spec.authors       = ['Rajan Bhattarai']
-  spec.email         = ['publisher@rajanbhattarai.com']
+  spec.email         = ['rajan@rajanbhattarai.com']
   
   spec.summary       = 'A CLI tool to check domain and social username availability'
   spec.description   = 'BrandKit is a Ruby CLI that helps check domain availability via Namecheap API and social media username availability across multiple platforms.'

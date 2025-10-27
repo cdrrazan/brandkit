@@ -1,6 +1,15 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+# BrandKit CLI executable
+#
+# This is the main entry point for the BrandKit command-line application.
+# It loads the BrandKit client class and runs the interactive CLI.
+#
+# @example
+#   brandkit
+#   brandkit --domain=example.com
+#
 require_relative '../lib/brandkit/clients/brand_kit'
 
 Clients::BrandKit.new.run
