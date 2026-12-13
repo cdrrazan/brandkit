@@ -2,10 +2,7 @@
 
 require 'httparty'
 
-# Client module for interacting with external APIs.
-#
-# This module contains API client classes for services like Namecheap.
-# Each client handles authentication, request formatting, and response parsing.
+# Namespace for BrandKit's CLI and its API clients.
 module Clients
   # A client for interacting with the Namecheap XML API.
   #
@@ -50,11 +47,13 @@ module Clients
     # Sends a bulk domain availability check to Namecheap API
     # and returns the results for all requested domains.
     #
+    # Errors are not raised: they're printed to stderr and +false+ is returned.
+    #
     # @param domains [Array<String>] Array of domain names to check
-    # @return [Array] Array of domain check results with structure:
-    #   - Domain [String]: The domain name
-    #   - Available [Boolean/String]: Availability status
-    # @raise [StandardError] if API call fails
+    # @return [Array<Hash>, Hash, nil, false] the parsed +DomainCheckResult+: an Array of
+    #   Hashes for several domains, a single Hash for one domain (each with "Domain" and
+    #   "Available" as "true"/"false" strings), nil if the response has no result, or
+    #   +false+ when the request fails
     #
     # @example
     #   results = client.check_domains(['example.com', 'test.net'])
