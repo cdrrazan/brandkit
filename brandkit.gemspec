@@ -25,7 +25,7 @@ Gem::Specification.new do |spec|
   
   # Development dependencies (optional, for testing, debugging)
   spec.add_development_dependency 'rspec', '~> 3.10'
-  spec.add_development_dependency 'byebug', '~> 11.1'
+  spec.add_development_dependency 'byebug', '~> 13.0'
   
   spec.required_ruby_version = '>= 3.2'
   spec.metadata['homepage_uri'] = spec.homepage
