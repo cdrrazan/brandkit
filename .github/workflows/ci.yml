@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-build:
+    name: Syntax, lint and gem build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      # There's no test suite yet, so a warnings-enabled syntax check of every
+      # Ruby file stands in as the minimum safety net.
+      - name: Syntax check
+        run: |
+          for f in bin/brandkit $(git ls-files 'lib/**/*.rb'); do
+            ruby -wc "$f"
+          done
+
+      - name: Lint (Standard Ruby)
+        run: bundle exec standardrb
+
+      - name: Build gem
+        run: gem build brandkit.gemspec
