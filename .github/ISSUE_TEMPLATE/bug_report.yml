@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in BrandKit doesn't work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please don't include real Namecheap API keys or other secrets.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you run, and what did you see?
+      placeholder: "ruby bin/brandkit --domain=example.com showed ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `ruby bin/brandkit`
+        2. Enter `example`
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Domain check (Namecheap)
+        - Social username check
+        - CLI prompts / output
+        - Docker setup
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: ruby-version
+    attributes:
+      label: Ruby version
+      placeholder: "ruby -v output"
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "macOS 15, Ubuntu 24.04, ..."
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      description: Paste any error or warning output. It's formatted as code automatically.
+      render: shell
