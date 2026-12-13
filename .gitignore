@@ -8,3 +8,27 @@
 
 # Gem files
 brandkit-0.1.0.gem
+
+# Built gems and packaging output
+*.gem
+/pkg/
+
+# Bundler
+/.bundle/
+/vendor/bundle/
+
+# Local env variants (the committed template is .env.example)
+.env.*
+!.env.example
+
+# Docs and coverage output
+/.yardoc/
+/doc/
+/coverage/
+
+# Editors
+.vscode/
+*.swp
+
+# Personal Claude Code overrides
+CLAUDE.local.md

@@ -1,0 +1,27 @@
+# Auto generated files with errors to ignore.
+# Remove from this list as you refactor files.
+---
+ignore:
+- Gemfile:
+  - Style/StringLiterals
+- brandkit.gemspec:
+  - Layout/ExtraSpacing
+  - Style/StringLiterals
+  - Layout/TrailingWhitespace
+- lib/brandkit/clients/brand_kit.rb:
+  - Style/StringLiterals
+  - Style/StringLiteralsInInterpolation
+  - Layout/IndentationWidth
+  - Layout/ElseAlignment
+  - Layout/EndAlignment
+- lib/brandkit/clients/domain_checker.rb:
+  - Style/StringLiterals
+  - Style/TernaryParentheses
+- lib/brandkit/clients/namecheap_client.rb:
+  - Style/StringLiterals
+  - Layout/EmptyLinesAfterModuleInclusion
+  - Layout/SpaceInsideHashLiteralBraces
+  - Style/RescueStandardError
+- lib/brandkit/clients/social_username_checker.rb:
+  - Style/StringLiterals
+  - Style/RescueStandardError

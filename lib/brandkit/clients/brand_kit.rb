@@ -5,13 +5,13 @@ require 'tty-prompt'
 require 'tty-table'
 require 'colorize'
 require 'artii'
-require 'dotenv/load'  # this auto-loads .env
+require 'dotenv/load' # loads .env into ENV before NamecheapClient reads it
 
 require_relative 'domain_checker'
 require_relative 'social_username_checker'
 require_relative 'namecheap_client'
 
-# BrandKit CLI app for checking domain and social media username availability
+# Namespace for BrandKit's CLI and its API clients.
 module Clients
   # Main CLI class for BrandKit application.
   #
@@ -19,23 +19,31 @@ module Clients
   # and orchestrates the flow of domain checking and social media username checking.
   #
   # @example
-  #   app = BrandKit.new
+  #   app = Clients::BrandKit.new
   #   app.run
   class BrandKit
-    # Initialize the CLI with prompt, ASCII art generator, and JSON output flag
+    # Set up the prompt and ASCII art generator.
+    #
+    # Also records whether +--json+ was passed. The flag is parsed but not used
+    # by any output path yet.
+    #
+    # @return [BrandKit]
     def initialize
       @prompt = TTY::Prompt.new
       @artii = Artii::Base.new
       @json_output = ARGV.include?('--json')
     end
 
-    # Main entry point to run the app flow:
-    # 1. Show intro banner
-    # 2. Get domain input from args or prompt
+    # Run the full interactive flow.
+    #
+    # 1. Show the intro banner
+    # 2. Take the domain from +--domain=+ or prompt for it
     # 3. Check domain availability
-    # 4. Show domain result with purchase link if available
+    # 4. Show the result, with a purchase link when an exact domain is available
     # 5. Optionally check social username availability
-    # 6. Show farewell banner
+    # 6. Show the farewell banner
+    #
+    # @return [void]
     def run
       intro_banner
 
@@ -52,22 +60,24 @@ module Clients
 
     private
 
-    # Extract domain argument from ARGV (e.g. --domain=example.com)
+    # Read the domain from a +--domain=example.com+ argument.
     #
-    # Returns domain string or nil if not present
+    # @return [String, nil] the domain, or nil when the flag isn't given
     def extract_domain_from_argv
       domain_arg = ARGV.find { |arg| arg.start_with?('--domain=') }
       domain_arg&.split('=', 2)&.last
     end
 
-    # Prompt the user for a domain input with colored prompt message
+    # Ask the user for a domain or base name.
     #
-    # Returns the user-entered domain string
+    # @return [String, nil] what the user typed
     def prompt_for_domain
       colored_prompt('🌐 Enter domain (e.g. example or example.com):')
     end
 
-    # Show ASCII art intro banner with app title and tagline
+    # Print the ASCII art intro banner with the app title and tagline.
+    #
+    # @return [void]
     def intro_banner
       ascii = @artii.asciify('BrandKit').colorize(:cyan)
       puts ascii
@@ -89,7 +99,9 @@ module Clients
       puts bottom_border
     end
 
-    # Show farewell banner with thanks message
+    # Print the farewell banner.
+    #
+    # @return [void]
     def farewell_banner
       width = 60
       title = '👋'
@@ -108,10 +120,11 @@ module Clients
       puts bottom_border
     end
 
-    # Display a formatted box with a status message in specified color
+    # Print a bordered status box around a message. Does nothing for a blank message.
     #
-    # message - String message to display
-    # color   - Symbol colorize color (default :green)
+    # @param message [String] message to display (may already be colorized)
+    # @param color [Symbol] colorize color for the borders
+    # @return [void]
     def show_result_box(message, color = :light_white)
       return if message.to_s.strip.empty?
 
@@ -128,28 +141,30 @@ module Clients
       puts bottom_border.colorize(color)
     end
 
-    # Prompt with colorized question and return the answer
+    # Ask a question with a colorized label.
     #
-    # question - String question to ask user
-    #
-    # Returns user input string
+    # @param question [String] question to ask
+    # @return [String, nil] the user's answer
     def colored_prompt(question)
       @prompt.ask(question.colorize(:light_blue))
     end
 
-    # Print domain purchase link if domain is available
+    # Print the Namecheap registration link for a domain.
     #
-    # domain_result - Hash containing domain info (expects :domain key)
+    # @param domain_result [Hash] result from {DomainChecker#check}; uses its +:domain+ key
+    # @return [void]
     def print_purchase_link(domain_result)
       purchase_url = "https://www.namecheap.com/domains/registration/results/?domain=#{domain_result[:domain]}"
       puts "\n🔗 #{'Purchase here:'.colorize(:light_green)} #{purchase_url.underline}"
       puts "\n"
     end
 
-    # Prompt user whether to check social username availability,
-    # allow selection of platforms, check availability, and print results in a table
+    # Offer a social username check, let the user pick platforms, and print the results table.
     #
-    # domain - String domain name to check usernames for
+    # The username is the domain without its extension (+example.com+ → +example+).
+    #
+    # @param domain [String] domain or base name the username is derived from
+    # @return [void]
     def ask_social_check(domain)
       return unless @prompt.yes?('📱 Check if the username is available on social platforms?'.colorize(:light_cyan))
 
@@ -165,6 +180,7 @@ module Clients
                             end
 
       checker = SocialUsernameChecker.new
+      # strip_extension is private on the checker; send reuses it rather than duplicating the logic.
       username = checker.send(:strip_extension, domain)
 
       results = platforms_to_check.map do |platform|
@@ -177,12 +193,11 @@ module Clients
       puts "\n#{table.render(:unicode, padding: [0, 3], alignment: [:center])}"
     end
 
-    # Loop prompting user to select platforms, enforcing selection rules
+    # Prompt until the user picks at least one platform, and not "all" together with specific ones.
     #
-    # choices    - Array of choice strings including 'All supported platforms'
-    # all_choice - String representing 'all platforms' option
-    #
-    # Returns array of selected platform strings
+    # @param choices [Array<String>] the "all" choice followed by platform names
+    # @param all_choice [String] label of the "all supported platforms" choice
+    # @return [Array<String>] the selected choices
     def prompt_platform_selection(choices, all_choice)
       selected = []
 

@@ -12,3 +12,7 @@ gem 'tty-box'
 gem 'tty-prompt'
 gem 'tty-spinner'
 gem 'tty-table'
+
+group :development do
+  gem 'standard', require: false
+end

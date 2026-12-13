@@ -3,8 +3,7 @@
 require 'tty-table'
 require 'colorize'
 
-# DomainChecker handles checking domain availability using Namecheap API.
-# Supports both exact domain check and suggestions with common TLDs.
+# Namespace for BrandKit's CLI and its API clients.
 module Clients
   # Handles domain availability checking with support for exact matches and TLD suggestions.
   #
@@ -14,7 +13,7 @@ module Clients
   # @example
   #   checker = DomainChecker.new('example.com')
   #   result = checker.check
-  #   # => { available: true, domain: 'example.com', message: '...', link: '...' }
+  #   # => { available: "true", domain: "example.com", message: "...", link: "..." }
   #
   class DomainChecker
     # List of common top-level domains to check for domain suggestions.
@@ -25,6 +24,7 @@ module Clients
     # Initialize with the domain string to check.
     #
     # @param domain [String] Domain or base name (e.g., "example" or "example.com")
+    # @raise [KeyError] if a Namecheap environment variable is missing (see {NamecheapClient#initialize})
     def initialize(domain)
       @domain = domain
       @client = Clients::NamecheapClient.new
@@ -32,12 +32,15 @@ module Clients
 
     # Perform the domain availability check.
     #
-    # Returns a Hash with keys:
-    # - :available (Boolean)
-    # - :domain (String)
-    # - :message (String, colorized)
-    # - :link (String URL if available)
-    # - :suggestions (Array of [domain, available] for common TLDs if no exact domain)
+    # A name with a dot is checked as-is; a bare name is checked against {COMMON_TLDS}
+    # and a suggestions table is printed.
+    #
+    # @return [Hash] with keys:
+    #   - +:available+ — Namecheap's "true"/"false" string for an exact domain; always +false+ for suggestions
+    #   - +:domain+ [String]
+    #   - +:message+ [String] colorized summary
+    #   - +:link+ [String, nil] purchase URL when an exact domain is available
+    #   - +:suggestions+ [Array<Array(String, String)>] +[domain, "true"/"false"]+ pairs (suggestions only)
     def check
       if exact_domain?(@domain)
         check_exact_domain(@domain)
@@ -63,6 +66,8 @@ module Clients
     #
     # @return [Hash] Availability info with :available, :domain, :message, and :link keys
     def check_exact_domain(domain)
+      # For a single domain Namecheap returns one result Hash, and "Available" is the
+      # string "true" or "false", not a Boolean.
       availability_results = @client.check_domains([domain])
       is_available = availability_results["Available"]
 
@@ -82,11 +87,11 @@ module Clients
     def check_domain_suggestions(base_domain)
       full_domains = COMMON_TLDS.map { |tld| "#{base_domain}#{tld}" }
 
-      # Bulk check domain availability
+      # One bulk request for every TLD instead of one request per domain.
       availability_results = @client.check_domains(full_domains)
-      # => e.g., { "example.com" => true, "example.net" => false }
+      # => e.g., [{ "Domain" => "example.com", "Available" => "true" }, ...]
 
-      # Return array of [domain, availability]
+      # [domain, "true"/"false"] pairs
       suggestions = availability_results.map do |domain|
         [domain["Domain"], domain["Available"]]
       end
@@ -105,7 +110,7 @@ module Clients
 
     # Print a formatted table of domain suggestions and their availability
     #
-    # @param suggestions [Array<Array>] Array of [domain, Boolean availability] pairs
+    # @param suggestions [Array<Array(String, String)>] [domain, "true"/"false"] pairs
     def print_suggestions_table(suggestions)
       rows = suggestions.map do |domain, available|
         [domain, available == "true" ? '✔ Available'.colorize(:green) : '✖ Taken'.colorize(:red)]
