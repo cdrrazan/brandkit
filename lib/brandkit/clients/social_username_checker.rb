@@ -4,10 +4,7 @@ require 'net/http'
 require 'uri'
 require 'colorize'
 
-# Client module for interacting with external APIs.
-#
-# This module contains API client classes for various services.
-# Each client handles platform-specific URL formatting and availability checking.
+# Namespace for BrandKit's CLI and its API clients.
 module Clients
   # Checks username availability across multiple social media platforms.
   #
@@ -72,7 +69,9 @@ module Clients
 
       response = fetch_response(uri)
 
-      # If HTTP status is not 200, assume username is available (profile not found)
+      # Any non-200 (404, redirect to login, rate limit) is treated as "available".
+      # This is a heuristic: some platforms block anonymous requests, which can
+      # report a taken name as available.
       return true unless response.code == '200'
 
       # Check response body for username presence (basic heuristic)
